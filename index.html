@@ -43,7 +43,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400..900;1,400..900&amp;family=Source+Serif+4:ital,wght@1,400&amp;display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20261126a" />
+    <link rel="stylesheet" href="styles.css?v=20261210a" />
     <script src="script.js?v=20260918b" defer></script>
     <script src="analytics.js?v=20260820b" defer></script>
     <script type="application/ld+json">
@@ -67,7 +67,7 @@
             "url": "https://tusharkanjariya.me/",
             "name": "Tushar Kanjariya | Full-Stack Developer \u0026 Technical Writer",
             "description": "Professional profile, experience, selected engineering projects, capabilities, writing, and previous design work of Tushar Kanjariya.",
-            "dateModified": "2026-11-26",
+            "dateModified": "2026-12-10",
             "inLanguage": "en-IN",
             "isPartOf": {
               "@id": "https://tusharkanjariya.me/#website"
@@ -249,6 +249,11 @@
           <a class="text-link" href="#experience">Review my experience <span aria-hidden="true">↓</span></a>
         </div>
 
+        <div class="hero-launch">
+          <a class="hero-launch-product" href="#product-gopu"><img src="assets/gopu-glyph.svg" width="36" height="36" alt="" /><span>I built Gopu<small>An open-source desktop AI companion</small></span></a>
+          <a class="hero-ph-badge" href="https://www.producthunt.com/products/gopu" target="_blank" rel="noopener noreferrer" aria-label="See Gopu on Product Hunt"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1339665&amp;theme=light" alt="Gopu on Product Hunt" width="250" height="54" decoding="async" referrerpolicy="no-referrer" /></a>
+        </div>
+
         <div class="hero-visual reveal">
           <div class="portrait-wrap">
             <img src="assets/profile-professional-960.jpg" srcset="assets/profile-professional-480.jpg 480w, assets/profile-professional-960.jpg 960w, assets/profile-professional.jpg 1254w" sizes="(max-width: 900px) calc(100vw - 32px), 860px" alt="Portrait of Tushar Kanjariya" width="1254" height="1254" loading="eager" decoding="async" fetchpriority="high" />
@@ -386,6 +391,21 @@
           </div>
 
           <div class="project-tools">
+            <article class="project-tool project-gopu" id="project-gopu" aria-labelledby="gopu-project-title">
+              <h4 id="gopu-project-title">Gopu</h4>
+              <p class="project-meta"><time datetime="2026">2026</time><span>Personal product · Open source · Launched on Product Hunt</span></p>
+              <p class="project-description">I built Gopu to bring AI writing assistance into the app you’re already using. A configurable shortcut drafts replies from on-screen context, improves a draft, or rewrites selected text. Searchable local text memory supports questions about your work and reminders with context.</p>
+              <p class="project-stack">Rust · Tauri · Windows accessibility APIs · Model-provider integrations · MCP</p>
+              <details class="project-details">
+                <summary>Engineering &amp; availability <span aria-hidden="true">+</span></summary>
+                <p>Gopu reads accessible on-screen text rather than taking screenshots, keeps its memory on the device, and offers read-only MCP access for other AI tools. It supports user-selected cloud models or local Ollama; requested context is sent to the selected provider. Released for Windows 10 and 11. macOS and Linux are in testing. Code is available under Apache-2.0.</p>
+              </details>
+              <div class="project-actions project-tool-actions">
+                <a class="project-link" href="https://gopu.tusharkanjariya.me/" target="_blank" rel="noreferrer"><span class="project-link-label">Explore Gopu</span><span aria-hidden="true">↗</span></a>
+                <a class="project-link" href="https://github.com/TusharKanjariya/gopu" target="_blank" rel="noreferrer"><span class="project-link-label">View source code</span><span aria-hidden="true">↗</span></a>
+                <a class="project-link" href="https://www.producthunt.com/products/gopu" target="_blank" rel="noreferrer"><span class="project-link-label">View the launch</span><span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
             <article class="project-tool" id="project-medium-mcp" aria-labelledby="medium-mcp-title">
               <p class="project-meta"><time datetime="2026">2026</time><span>Personal research tool</span></p>
               <h4 id="medium-mcp-title">Medium Research MCP</h4>
@@ -522,9 +542,24 @@
 
       <section class="products page-shell section-space" id="products" aria-labelledby="products-title">
         <div class="products-heading">
-          <div><p class="projects-label">My products</p><h2 id="products-title">Practical guides for your next command.</h2></div>
-          <p>I turn developer workflows into guides and references you can keep close. Explore my Git and terminal guides, or start with a free cheat sheet.</p>
+          <div><p class="projects-label">My products</p><h2 id="products-title">Useful tools. Practical guides.</h2></div>
+          <p>I build tools and write guides for everyday work. Explore Gopu, my open-source desktop companion, or find a Git or terminal reference to keep close.</p>
         </div>
+        <article class="product-feature product-gopu" id="product-gopu" aria-labelledby="gopu-product-title">
+          <img src="assets/product-gopu.png" alt="Gopu’s saffron elephant mascot beside the words: Tap one key. Gopu writes the rest." width="1200" height="630" loading="lazy" decoding="async" />
+          <div class="product-copy">
+            <h3 id="gopu-product-title">Gopu</h3>
+            <p class="gopu-availability">Free, open-source app · Windows 10 &amp; 11</p>
+            <p>Draft replies, polish your writing and act on instructions without switching to an AI tab. Gopu adds searchable local text memory and reminders that help you pick up where you left off.</p>
+            <p>Bring your own model provider, or use Ollama locally. Provider charges may apply.</p>
+            <div class="project-actions gopu-links">
+              <a class="project-link" href="https://gopu.tusharkanjariya.me/" target="_blank" rel="noreferrer"><span class="project-link-label">Explore Gopu</span><span aria-hidden="true">↗</span></a>
+              <a class="project-link" href="https://github.com/TusharKanjariya/gopu/releases/latest" target="_blank" rel="noreferrer"><span class="project-link-label">Windows downloads</span><span aria-hidden="true">↗</span></a>
+              <a class="project-link" href="https://www.producthunt.com/products/gopu" target="_blank" rel="noreferrer"><span class="project-link-label">Product Hunt</span><span aria-hidden="true">↗</span></a>
+            </div>
+            <p class="gopu-release-note">Early release. The Windows installer is not yet code-signed; release notes include checksums and installation details.</p>
+          </div>
+        </article>
         <a class="product-feature" href="https://shop.tusharkanjariya.me/l/terminal-bundle" target="_blank" rel="noreferrer">
           <img src="assets/product-terminal-bundle.webp?v=20261126b" alt="" width="640" height="640" loading="lazy" decoding="async" />
           <div class="product-copy">
