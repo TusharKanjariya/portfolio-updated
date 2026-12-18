@@ -8,6 +8,7 @@
   const declineButton = document.querySelector('[data-analytics-decline]');
   const settingsButtons = document.querySelectorAll('[data-analytics-settings]');
   let analyticsLoaded = false;
+  let settingsOpener = null;
   let consent = readConsent();
 
   window.dataLayer = window.dataLayer || [];
@@ -73,8 +74,12 @@
   function setConsent(value) {
     saveConsent(value);
     banner.hidden = true;
+    settingsOpener?.focus({ preventScroll: true });
+    settingsOpener = null;
+    window['ga-disable-' + measurementId] = value !== 'granted';
 
     if (value === 'granted') {
+      if (analyticsLoaded) window.gtag('consent', 'update', { analytics_storage: 'granted' });
       loadAnalytics();
       return;
     }
@@ -92,6 +97,7 @@
   declineButton?.addEventListener('click', () => setConsent('denied'));
   settingsButtons.forEach((settingsButton) => {
     settingsButton.addEventListener('click', () => {
+      settingsOpener = settingsButton;
       banner.hidden = false;
       banner.querySelector('button')?.focus({ preventScroll: true });
     });
@@ -118,8 +124,27 @@
     }
 
     if (target.matches('.blog-card')) {
-      track('medium_article_click', { article_title: target.querySelector('h3')?.textContent.trim() || 'Recent article' });
+      track('medium_article_click', { article_title: target.querySelector('h3')?.textContent.trim() || target.textContent.trim() });
       return;
+    }
+
+    if (target.matches('a')) {
+      const item = target.closest('.product-item, article[id^="project-"], #product-gopu');
+      const destination = new URL(target.href);
+      const local = destination.origin === location.origin;
+      const shop = destination.hostname === 'shop.tusharkanjariya.me';
+      const id = (shop && (destination.pathname.split('/').pop() || 'shop'))
+        || (local && destination.hash.slice(1)) || item?.id
+        || (local && destination.pathname.replace(/^\/projects\//, '/project-').split('/').filter(Boolean).join('-'));
+      if (id && (shop || /^(guide-|product|project)/.test(id))) {
+        const product = shop || /^(guide-|product)/.test(id);
+        track(product ? 'product_click' : 'project_click', {
+          item_id: id.replace(/^guide-/, ''),
+          placement: location.pathname + (target.closest('section[id], nav, article[id], main')?.id || 'navigation'),
+          destination_type: shop ? 'shop' : local ? 'internal' : destination.hostname
+        });
+        return;
+      }
     }
 
     if (target.matches('.connect-link')) {
@@ -128,8 +153,15 @@
   });
 
   document.addEventListener('portfolio:contact-handoff', () => {
-    track('generate_lead', { method: 'contact_form' });
+    track('email_draft_requested', { method: 'contact_form' });
   });
+
+  if (banner && 'ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      const height = banner.offsetHeight;
+      document.documentElement.style.setProperty('--consent-space', height ? (height + 40) + 'px' : '0px');
+    }).observe(banner);
+  }
 
   if (consent === 'granted') {
     loadAnalytics();
