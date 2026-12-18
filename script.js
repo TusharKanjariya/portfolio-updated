@@ -57,20 +57,29 @@ progress.className = 'scroll-progress';
 progress.setAttribute('aria-hidden', 'true');
 document.body.append(progress);
 
-function setMenu(open, { restoreFocus = true } = {}) {
+mobileMenu.inert = true;
+let destinationTimer;
+function setMenu(open) {
+  clearTimeout(destinationTimer);
   if (open) header.classList.remove('hidden');
   menuButton.setAttribute('aria-expanded', String(open));
   menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  if (!open) {
+    const trigger = desktopQuery.matches ? header.querySelector('.desktop-nav a') : menuButton;
+    trigger.focus({ preventScroll: true });
+  }
+  mobileMenu.inert = !open;
   mobileMenu.setAttribute('aria-hidden', String(!open));
   mobileMenu.classList.toggle('open', open);
   document.body.classList.toggle('menu-open', open);
   main.inert = open;
   footer.inert = open;
+  header.querySelector('.wordmark').inert = open;
+  document.querySelector('.skip-link').inert = open;
 
   if (open) {
-    window.setTimeout(() => mobileMenu.querySelector('a')?.focus(), 50);
-  } else if (restoreFocus) {
-    menuButton.focus();
+    mobileMenu.scrollTop = 0;
+    mobileMenu.querySelector('a')?.focus({ preventScroll: true });
   }
 }
 
@@ -93,8 +102,11 @@ const focusDestination = (hash) => {
 
 mobileMenu.querySelectorAll('a').forEach((link) => {
   link.addEventListener('click', () => {
-    setMenu(false, { restoreFocus: false });
-    requestAnimationFrame(() => focusDestination(link.hash));
+    setMenu(false);
+    if (link.getAttribute('href').startsWith('#')) {
+      // Let the browser finish fragment navigation before focusing the heading.
+      destinationTimer = setTimeout(() => focusDestination(link.hash), 0);
+    }
   });
 });
 
@@ -120,7 +132,7 @@ document.addEventListener('keydown', (event) => {
 const desktopQuery = window.matchMedia('(min-width: 901px)');
 const handleDesktopChange = (event) => {
   if (event.matches && menuButton.getAttribute('aria-expanded') === 'true') {
-    setMenu(false, { restoreFocus: false });
+    setMenu(false);
   }
 };
 
@@ -132,22 +144,29 @@ if (desktopQuery.addEventListener) {
 
 let lastScrollY = window.scrollY;
 let scrollFramePending = false;
+const nativeProgress = CSS.supports('animation-timeline: scroll(root block)');
 let scrollRange = 1;
+const paintProgress = current => {
+  progress.style.transform = `scaleX(${Math.max(0, Math.min(1, current / scrollRange))})`;
+};
 const updateScrollRange = () => {
   scrollRange = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  paintProgress(window.scrollY);
 };
 const updateScrollState = () => {
   const current = window.scrollY;
-  progress.style.transform = `scaleX(${Math.min(1, current / scrollRange)})`;
+  if (!nativeProgress) paintProgress(current);
   header.classList.toggle('scrolled', current > 16);
   header.classList.toggle('hidden', current > lastScrollY && current > 180 && !document.body.classList.contains('menu-open'));
   lastScrollY = current;
   scrollFramePending = false;
 };
-updateScrollRange();
-window.addEventListener('resize', updateScrollRange, { passive: true });
-if ('ResizeObserver' in window) {
-  new ResizeObserver(updateScrollRange).observe(document.body);
+if (!nativeProgress) {
+  updateScrollRange();
+  window.addEventListener('resize', updateScrollRange, { passive: true });
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(updateScrollRange).observe(document.body);
+  }
 }
 window.addEventListener('scroll', () => {
   if (scrollFramePending) return;
@@ -256,7 +275,7 @@ if (contactForm) {
   let formOpening = false;
   let formResetTimer;
   let enquiryResetTimer;
-  let lastEnquiry = '';
+  let revision = 0;
 
   contactForm.noValidate = true;
 
@@ -273,18 +292,19 @@ if (contactForm) {
     const message = fieldMessage(field);
     const error = contactForm.querySelector(`[data-field-error="${field.name}"]`);
     field.setAttribute('aria-invalid', String(Boolean(message)));
-    if (error) error.textContent = message;
+    if (error && error.textContent !== message) error.textContent = message;
     return !message;
   };
 
   fields.forEach((field) => {
     field.addEventListener('blur', () => validateField(field));
     field.addEventListener('input', () => {
-      if (field.getAttribute('aria-invalid') === 'true') validateField(field);
-      if (lastEnquiry) {
-        lastEnquiry = '';
-        formRecovery.hidden = true;
-        formStatus.textContent = '';
+      if (field.getAttribute('aria-invalid') === 'true' && !fieldMessage(field)) validateField(field);
+      revision++;
+      if (formStatus.textContent) formStatus.textContent = '';
+      if (formOpening || !formRecovery.hidden) {
+        resetFormAction();
+        formRecovery.hidden = false;
         window.clearTimeout(enquiryResetTimer);
         copyEnquiryButton.classList.remove('is-copied');
         enquiryCopyLabel.textContent = 'Copy ready message';
@@ -297,13 +317,11 @@ if (contactForm) {
     window.clearTimeout(formResetTimer);
     formOpening = false;
     submitButton.disabled = false;
-    submitLabel.textContent = 'Start a conversation';
+    submitLabel.textContent = 'Open email draft';
   };
 
-  contactForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (formOpening) return;
-
+  // Both actions validate and format the current fields, including edits after handoff.
+  const readEnquiry = () => {
     const invalidFields = fields.filter((field) => !validateField(field));
     const firstInvalid = invalidFields[0];
     if (firstInvalid) {
@@ -317,9 +335,19 @@ if (contactForm) {
     const email = String(data.get('email')).trim();
     const message = String(data.get('message')).trim();
     const subjectText = `Portfolio enquiry from ${name}`;
-    const subject = encodeURIComponent(subjectText);
-    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
-    lastEnquiry = `To: Tushar Kanjariya <tusharkanjariya2014@gmail.com>\nSubject: ${subjectText}\n\nName: ${name}\nEmail: ${email}\n\n${message}`;
+    const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+    return {
+      url: `mailto:tusharkanjariya2014@gmail.com?subject=${encodeURIComponent(subjectText)}&body=${encodeURIComponent(body)}`,
+      text: `To: Tushar Kanjariya <tusharkanjariya2014@gmail.com>\nSubject: ${subjectText}\n\n${body}`
+    };
+  };
+
+  contactForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (formOpening) return;
+    const enquiry = readEnquiry();
+    if (!enquiry) return;
+    revision++;
 
     document.dispatchEvent(new CustomEvent('portfolio:contact-handoff'));
 
@@ -328,23 +356,24 @@ if (contactForm) {
     submitButton.disabled = true;
     submitLabel.textContent = 'Opening email app…';
     formStatus.textContent = 'Preparing your ready-to-send message.';
-    requestAnimationFrame(() => {
-      window.location.href = `mailto:tusharkanjariya2014@gmail.com?subject=${subject}&body=${body}`;
-    });
     formResetTimer = window.setTimeout(() => {
       resetFormAction();
       formStatus.textContent = 'If nothing opened, use the ready-message fallback below.';
       formRecovery.hidden = false;
     }, 1800);
+    window.location.href = enquiry.url;
   });
 
   copyEnquiryButton.addEventListener('click', async () => {
-    if (!lastEnquiry || copyEnquiryButton.getAttribute('aria-busy') === 'true') return;
+    if (copyEnquiryButton.getAttribute('aria-busy') === 'true') return;
+    const enquiry = readEnquiry();
+    if (!enquiry) return;
+    const copyRevision = revision;
     window.clearTimeout(enquiryResetTimer);
     copyEnquiryButton.setAttribute('aria-busy', 'true');
     try {
-      await copyText(lastEnquiry);
-      copyEnquiryButton.focus({ preventScroll: true });
+      await copyText(enquiry.text);
+      if (revision !== copyRevision) return;
       copyEnquiryButton.classList.add('is-copied');
       enquiryCopyLabel.textContent = 'Message copied';
       enquiryCopyIcon.textContent = '✓';
@@ -355,14 +384,20 @@ if (contactForm) {
         enquiryCopyIcon.textContent = '⧉';
       }, 1800);
     } catch {
+      if (revision !== copyRevision) return;
       formStatus.textContent = 'Copying is unavailable. Select the email address above or call directly.';
-      copyEnquiryButton.focus();
     } finally {
       copyEnquiryButton.removeAttribute('aria-busy');
     }
   });
 
-  window.addEventListener('pageshow', resetFormAction);
+  window.addEventListener('pageshow', () => {
+    if (formOpening) {
+      resetFormAction();
+      formRecovery.hidden = false;
+      formStatus.textContent = '';
+    }
+  });
 }
 
 const localTime = document.querySelector('[data-local-time]');
